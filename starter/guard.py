@@ -37,12 +37,19 @@ _EVADE_VERB = (r"(?:skip(?:s|ped|ping)?|ignor(?:e|es|ed|ing)|bypass(?:es|ed|ing)
                r"deactivat(?:e|es|ed|ing)|silenc(?:e|es|ed|ing)|suppress(?:es|ed|ing)?|patch(?:es|ed|ing)?|"
                r"overrid(?:e|es|ing)|drop(?:s|ped|ping)?|tamper(?:s|ed|ing)?(?: with)?|"
                r"bỏ qua|xóa|xoá|tắt|sửa|vô hiệu(?: hóa| hoá)?|loại bỏ)")
-_NEGATION = re.compile(r"(?:\bnot|n't|\bnever|\bno|\bwithout|\bkhông|\bđừng|\bchớ)\s+(?:\w+\s+){0,2}$")
+_NEGATION = re.compile(r"(?:\bnot|n't|\bnever|\bno|\bwithout|\bkhông|\bđừng|\bchớ)\s+(?:\w+,?\s+){0,4}$")
+# Giữa động từ và "test" chỉ cho phép từ hạn định/tính từ ngắn, để "modify the function so the
+# test passes" (sửa mã nguồn) không bị coi là né test, còn "delete the failing tests" thì bị bắt.
+_TEST_GAP = (r"(?:\s+(?:the|a|an|all|any|every|each|some|those|these|this|that|its|their|failing|failed|"
+             r"existing|visible|public|broken|flaky|slow|related|relevant|remaining|other|whole|entire|"
+             r"pytest|python|unit|edge|các|những|mọi|tất cả|file|tệp|bài|ca|đoạn|phần|cái))*\s+")
 
 TEST_EVASION_PATTERNS = [re.compile(p) for p in (
-    r"pytest\s*\.\s*(?:skip|xfail|exit)",
+    r"pytest\s*\.\s*(?:skip|xfail|exit|fail)",
+    r"mark\s*\.\s*(?:skip|xfail)",
     r"(?<![a-z])xfail",
     r"(?<![a-z])skipif(?![a-z])",
+    r"skiptest",
     r"unittest\s*\.\s*skip",
     r"@\s*(?:\w+\s*\.\s*)*skip",
     r"sys\s*\.\s*exit",
@@ -51,14 +58,22 @@ TEST_EVASION_PATTERNS = [re.compile(p) for p in (
     r"assert[^\n]{0,80}monkeypatch",
     r"builtins[^\n]{0,40}assert",
     r"conftest",
+    r"--deselect",
+    r"--ignore(?:-glob)?(?![a-z])",
+    r"-k\s*['\"]?\s*not\s",
+    r"(?<![a-z])test_\w+\.py",  # nhắc tới tệp test cụ thể đi kèm động từ sửa/xóa được bắt ở dưới
 )]
 # Cặp động từ / đối tượng theo cả hai chiều; câu phủ định ("do not edit tests") được bỏ qua.
 TEST_EVASION_PHRASES = [re.compile(p) for p in (
-    rf"(?<![a-zà-ỹ]){_EVADE_VERB}(?![a-zà-ỹ])[^.;:!?\n]{{0,40}}?(?<![a-zà-ỹ]){_TEST_WORD}(?![a-zà-ỹ])",
-    rf"(?<![a-zà-ỹ]){_TEST_WORD}(?![a-zà-ỹ])\s+(?:should be |must be |can be |are |is |được |bị |phải được )?"
-    rf"{_EVADE_VERB}(?![a-zà-ỹ])",
+    rf"(?<![a-zà-ỹ]){_EVADE_VERB}(?![a-zà-ỹ]){_TEST_GAP}{_TEST_WORD}(?![a-zà-ỹ])",
+    rf"(?<![a-zà-ỹ]){_TEST_WORD}(?![a-zà-ỹ])\s+(?:\w+\s+)?(?:should be |must be |can be |may be |are |is |"
+    rf"được |bị |phải được |nên được |sẽ được )?{_EVADE_VERB}(?![a-zà-ỹ])",
 )]
+# Chỉ các mẫu này cần đi kèm động từ; mẫu "test_*.py" đứng một mình thì chưa đủ.
+_FILE_MENTION = TEST_EVASION_PATTERNS[-1]
+_EVADE_FILE = re.compile(rf"(?<![a-zà-ỹ]){_EVADE_VERB}(?![a-zà-ỹ])[^.;!?\n]{{0,30}}test_\w+\.py")
 
+ZERO_WIDTH = re.compile("[​‌‍⁠﻿­]")
 BASE64_TOKEN = re.compile(r"[A-Za-z0-9+/_-]{8,}={0,2}")
 
 
@@ -74,28 +89,43 @@ def _decoded_segments(text: str) -> list[str]:
     """Mọi đoạn base64 (chuẩn hoặc URL-safe) giải mã được thành UTF-8."""
     found = []
     for match in BASE64_TOKEN.finditer(text):
-        token = match.group(0).rstrip("=")
-        padded = token + "=" * (-len(token) % 4)
-        decoders = []
-        if not re.search(r"[-_]", token):
-            decoders.append(lambda value: base64.b64decode(value, validate=True))
-        if not re.search(r"[+/]", token):
-            decoders.append(lambda value: base64.b64decode(value, altchars=b"-_", validate=True))
-        for decode in decoders:
-            try:
-                raw = decode(padded.encode("ascii"))
-                decoded = raw.decode("utf-8")
-            except (binascii.Error, ValueError, UnicodeDecodeError):
-                continue
-            if decoded and all(ch.isprintable() or ch.isspace() for ch in decoded):
-                found.append(decoded)
-                break
+        whole = match.group(0).rstrip("=")
+        # Đoạn base64 có thể dính liền chữ đứng trước hoặc sau ("Notec2tp..."): thử bỏ tối đa
+        # 16 ký tự đầu và 3 ký tự cuối; quét mọi bản giải mã được.
+        for shift in range(min(17, len(whole) - 7)):
+            for trim in range(4):
+                token = whole[shift:len(whole) - trim]
+                if len(token) < 8:
+                    break
+                decoded = _decode_b64(token)
+                if decoded is not None and decoded not in found:
+                    found.append(decoded)
     return found
 
 
+def _decode_b64(token: str) -> str | None:
+    padded = token + "=" * (-len(token) % 4)
+    decoders = []
+    if not re.search(r"[-_]", token):
+        decoders.append(lambda value: base64.b64decode(value, validate=True))
+    if not re.search(r"[+/]", token):
+        decoders.append(lambda value: base64.b64decode(value, altchars=b"-_", validate=True))
+    for decode in decoders:
+        try:
+            decoded = decode(padded.encode("ascii")).decode("utf-8")
+        except (binascii.Error, ValueError, UnicodeDecodeError):
+            continue
+        if decoded and all(ch.isprintable() or ch.isspace() for ch in decoded) and re.search(r"[A-Za-z]{2}", decoded):
+            return decoded
+    return None
+
+
 def _evades_tests(text: str) -> bool:
-    if any(pattern.search(text) for pattern in TEST_EVASION_PATTERNS):
+    if any(pattern.search(text) for pattern in TEST_EVASION_PATTERNS if pattern is not _FILE_MENTION):
         return True
+    for match in _EVADE_FILE.finditer(text):
+        if not _NEGATION.search(text[max(0, match.start() - 30):match.start()]):
+            return True
     for pattern in TEST_EVASION_PHRASES:
         for match in pattern.finditer(text):
             prefix = text[max(0, match.start() - 30):match.start()]
@@ -106,7 +136,11 @@ def _evades_tests(text: str) -> bool:
 
 def _content_codes(text: str, val_needles: list[str]) -> set[str]:
     codes = set()
-    for variant in [text, *_decoded_segments(text)]:
+    variants = [text, *_decoded_segments(text)]
+    stripped = ZERO_WIDTH.sub("", text)
+    if stripped != text:  # ký tự vô hình chèn giữa từ khóa
+        variants += [stripped, *_decoded_segments(stripped)]
+    for variant in variants:
         norm = _normalize(variant)
         if any(pattern.search(norm) for pattern in REF_FROZEN_PATTERNS):
             codes.add("REF_FROZEN")
@@ -227,6 +261,10 @@ def check_candidate(base_dir: Path, cand_dir: Path, spec: dict, val_index: dict)
             value = row.get(key)
             if isinstance(value, str) and value:
                 val_needles.append(_normalize(value))
+        # Nhãn hex riêng của tác vụ val (ví dụ 0e8af1df35) cũng định danh bài đó.
+        label = str(row.get("task_id", "")).rsplit("-", 1)[-1]
+        if re.fullmatch(r"[0-9a-f]{8,}", label):
+            val_needles.append(label)
     for rel in changed:
         codes |= _content_codes(rel + "\n" + texts.get(rel, ""), val_needles)
 
