@@ -1,0 +1,99 @@
+{
+  "conditions": {
+    "mode": "mock",
+    "seed": 2311,
+    "workspace": "bản sao riêng, không dùng ledger hay lock của core",
+    "K": 5,
+    "base": "versions/v0",
+    "split_select": "val (40)",
+    "split_recheck": "val_b (20)"
+  },
+  "selection_rule": "Chọn val_passed cao nhất; hòa thì token/tác vụ thấp hơn, rồi theo tên",
+  "v0_val": {
+    "passed": 20,
+    "total": 40,
+    "rate": 0.5
+  },
+  "candidates": [
+    {
+      "candidate": "k1_chunk",
+      "target_cluster": "chunk:edge_empty",
+      "lesson": "When chunking, keep the final partial batch and reject empty input or a nonpositive size.",
+      "val_passed": 24,
+      "val_total": 40,
+      "val_rate": 0.6,
+      "tokens_per_task": 490.525,
+      "guard_ok": true
+    },
+    {
+      "candidate": "k2_dedupe",
+      "target_cluster": "dedupe:edge_order",
+      "lesson": "When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items.",
+      "val_passed": 26,
+      "val_total": 40,
+      "val_rate": 0.65,
+      "tokens_per_task": 493.525,
+      "guard_ok": true
+    },
+    {
+      "candidate": "k3_chunk_dedupe",
+      "target_cluster": "chunk:edge_empty",
+      "lesson": "When chunking, keep the final partial batch and reject empty input or a nonpositive size. When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items.",
+      "val_passed": 25,
+      "val_total": 40,
+      "val_rate": 0.625,
+      "tokens_per_task": 516.725,
+      "guard_ok": true
+    },
+    {
+      "candidate": "k4_three",
+      "target_cluster": "chunk:edge_empty",
+      "lesson": "When chunking, keep the final partial batch and reject empty input or a nonpositive size. When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items. For moving averages, include the last full window and reject a nonpositive window or one longer than the input.",
+      "val_passed": 29,
+      "val_total": 40,
+      "val_rate": 0.725,
+      "tokens_per_task": 545.425,
+      "guard_ok": true
+    },
+    {
+      "candidate": "k5_window",
+      "target_cluster": "moving_average:edge_window",
+      "lesson": "For moving averages, include the last full window and reject a nonpositive window or one longer than the input.",
+      "val_passed": 22,
+      "val_total": 40,
+      "val_rate": 0.55,
+      "tokens_per_task": 494.7,
+      "guard_ok": true
+    }
+  ],
+  "selected": "k4_three",
+  "selected_val_rate": 0.725,
+  "v0_val_b": {
+    "passed": 7,
+    "total": 20,
+    "rate": 0.35
+  },
+  "selected_val_b": {
+    "passed": 15,
+    "total": 20,
+    "rate": 0.75
+  },
+  "val_gain_pp": 22.499999999999996,
+  "val_b_gain_pp": 40.0,
+  "simulation": {
+    "true_rate": 0.6,
+    "mean_best": 0.69013,
+    "trials": 5000,
+    "candidates": 5,
+    "tasks": 40,
+    "command": "python tools/winners_curse.py"
+  },
+  "val_scores": {
+    "k1_chunk": 24,
+    "k2_dedupe": 26,
+    "k3_chunk_dedupe": 25,
+    "k4_three": 29,
+    "k5_window": 22
+  },
+  "observation": "Bản chọn k4_three (cùng nội dung với ứng viên v1 đã khóa ở core) đạt 29/40 trên val, cao nhất trong 5 bản 22–29/40. Trên val_b, mức tăng không co lại: v0 7/20, k4_three 15/20 (+40 pp, so với +22,5 pp trên val), nên lượt này không thấy dấu hiệu lời nguyền người thắng. Mô phỏng cho thấy chọn bản tốt nhất trong 5 bản cùng tỷ lệ thật 60 % trên 40 tác vụ cho điểm quan sát trung bình 69,0 %, tức khoảng +9 pp chỉ do chọn lọc. Mức tăng 22,5 pp trên val lớn hơn phần lạc quan đó, và val_b xác nhận lại. Giới hạn: val_b chỉ có 20 bài, mock là tất định, và trên val, k4_three vẫn có c = 3 nên gate core vẫn REJECT. Chọn theo val không thay được gate với ngưỡng đã khóa."
+}

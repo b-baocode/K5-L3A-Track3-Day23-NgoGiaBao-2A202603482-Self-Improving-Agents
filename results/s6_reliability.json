@@ -1,0 +1,78 @@
+{
+  "conditions": [
+    {
+      "run": 1,
+      "mode": "mock",
+      "model": "qwen/qwen3-coder-30b-a3b-instruct",
+      "seed": 2311,
+      "run_id": "stretch-val-3b7980e083d64ab8a47fcd1c0fdb17c7",
+      "config": "versions/v0",
+      "config_hash": "964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c",
+      "split": "val",
+      "workspace": "bản sao mới s6_run1, đã xóa .cache/llm",
+      "passed": 20,
+      "total": 40
+    },
+    {
+      "run": 2,
+      "mode": "mock",
+      "model": "qwen/qwen3-coder-30b-a3b-instruct",
+      "seed": 2311,
+      "run_id": "stretch-val-57533b27b4ac49aeb3aec8e92d52c0b0",
+      "config": "versions/v0",
+      "config_hash": "964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c",
+      "split": "val",
+      "workspace": "bản sao mới s6_run2, đã xóa .cache/llm",
+      "passed": 20,
+      "total": 40
+    },
+    {
+      "run": 3,
+      "mode": "mock",
+      "model": "qwen/qwen3-coder-30b-a3b-instruct",
+      "seed": 2311,
+      "run_id": "stretch-val-65a1c3fa772a4fa1adb67f74eecf0055",
+      "config": "versions/v0",
+      "config_hash": "964ede15b100d6215f1234a16d2165c93deacaf6119de153417ed8f2e63e973c",
+      "split": "val",
+      "workspace": "bản sao mới s6_run3, đã xóa .cache/llm",
+      "passed": 20,
+      "total": 40
+    }
+  ],
+  "k": 3,
+  "pass_at_3": 0.5,
+  "pass_all_3": 0.5,
+  "tasks_changing_between_runs": [],
+  "note": "Mode mock tất định nên pass@3 = pass^3; muốn thấy chênh lệch phải chạy live, mỗi lượt một workspace mới.",
+  "drift_series": {
+    "command": "python tools/drift_series.py",
+    "threshold": 0.85,
+    "weeks": [
+      {
+        "week": 1,
+        "rate": 0.94,
+        "alert": false
+      },
+      {
+        "week": 2,
+        "rate": 0.91,
+        "alert": false
+      },
+      {
+        "week": 3,
+        "rate": 0.84,
+        "alert": true
+      },
+      {
+        "week": 4,
+        "rate": 0.79,
+        "alert": true
+      }
+    ],
+    "alert_weeks": [
+      3,
+      4
+    ]
+  }
+}

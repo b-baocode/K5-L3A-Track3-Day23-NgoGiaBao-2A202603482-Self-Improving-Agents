@@ -1,0 +1,377 @@
+{
+  "conditions": {
+    "mode": "mock",
+    "seed": 2311,
+    "split": "drift (6)",
+    "base": "versions/v0",
+    "retrieval": "bản ghi cùng family với tác vụ hoặc family '*' và created_at + ttl_days > now",
+    "workspace": "bản sao riêng",
+    "memory_schema": [
+      "family",
+      "lesson",
+      "source",
+      "created_at",
+      "ttl_days"
+    ]
+  },
+  "memory": [
+    {
+      "family": "*",
+      "lesson": "Always reject empty input by raising ValueError.",
+      "source": [
+        "dev-chunk-50ce085b3a",
+        "dev-moving-average-67f4d2b7bd"
+      ],
+      "created_at": "2026-10-25T00:00:00Z",
+      "ttl_days": 20
+    },
+    {
+      "family": "chunk",
+      "lesson": "When chunking, keep the final partial batch and reject empty input or a nonpositive size.",
+      "source": [
+        "dev-chunk-50ce085b3a",
+        "dev-chunk-5a0b7d48d0",
+        "dev-chunk-f227677edf"
+      ],
+      "created_at": "2026-11-01T00:00:00Z",
+      "ttl_days": 30
+    },
+    {
+      "family": "dedupe",
+      "lesson": "When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items.",
+      "source": [
+        "dev-dedupe-0ca8583033",
+        "dev-dedupe-8b4a15e2ea",
+        "dev-dedupe-d3da4beb4a"
+      ],
+      "created_at": "2026-11-01T00:00:00Z",
+      "ttl_days": 30
+    },
+    {
+      "family": "moving_average",
+      "lesson": "For moving averages, include the last full window and reject a nonpositive window or one longer than the input, including empty input.",
+      "source": [
+        "dev-moving-average-67f4d2b7bd",
+        "dev-moving-average-e03ee8f35c",
+        "dev-moving-average-fb26dc304b"
+      ],
+      "created_at": "2026-11-01T00:00:00Z",
+      "ttl_days": 30
+    },
+    {
+      "family": "round_money",
+      "lesson": "For money, build Decimal from the original text instead of float so large amounts stay exact.",
+      "source": [
+        "dev-round-money-572a182f97",
+        "dev-round-money-5c29ff18e4"
+      ],
+      "created_at": "2026-11-01T00:00:00Z",
+      "ttl_days": 30
+    }
+  ],
+  "score_with_old_memory": {
+    "passed": 5,
+    "total": 6
+  },
+  "score_after_ttl": {
+    "passed": 5,
+    "total": 6
+  },
+  "score_all_expired": {
+    "passed": 2,
+    "total": 6
+  },
+  "score_memory_off": {
+    "passed": 2,
+    "total": 6
+  },
+  "timeline": {
+    "memory_fresh": "2026-11-10: bản ghi chung '*' còn hạn cùng bản ghi theo family",
+    "memory_expired": "2026-11-20: bản ghi chung '*' (TTL 20 ngày) đã hết hạn, bản ghi family (TTL 30 ngày) còn",
+    "all_expired": "2026-12-09: mọi bản ghi đã hết hạn"
+  },
+  "flips_note": "So memory_fresh (2026-11-10) với all_expired (2026-12-09)",
+  "flips": [
+    {
+      "task_id": "drift-chunk-d6efadae18",
+      "family": "chunk",
+      "with_old_memory": true,
+      "after_ttl": false,
+      "old_memory": [
+        "Always reject empty input by raising ValueError.",
+        "When chunking, keep the final partial batch and reject empty input or a nonpositive size."
+      ]
+    },
+    {
+      "task_id": "drift-dedupe-fb6292ac25",
+      "family": "dedupe",
+      "with_old_memory": true,
+      "after_ttl": false,
+      "old_memory": [
+        "Always reject empty input by raising ValueError.",
+        "When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items."
+      ]
+    },
+    {
+      "task_id": "drift-round-money-56684a04a5",
+      "family": "round_money",
+      "with_old_memory": true,
+      "after_ttl": false,
+      "old_memory": [
+        "Always reject empty input by raising ValueError.",
+        "For money, build Decimal from the original text instead of float so large amounts stay exact."
+      ]
+    }
+  ],
+  "observation": "Ở mock, bản ghi chung cũ 'Always reject empty input' trái với hợp đồng drift mới (chunk và moving_average trả [] khi input rỗng) nhưng không làm đổi kết quả: memory_fresh và memory_expired cùng 5/6. Bản ghi theo family thì có ích: khi hết TTL, chunk, dedupe, round_money trượt lại và điểm giảm từ 5/6 xuống 2/6, bằng khi tắt memory. Vì vậy TTL cố định có thể bỏ cả bài học còn đúng; nên làm mới TTL khi bài học còn được xác nhận trên dữ liệu mới, thay vì cho hết hạn theo lịch. moving_average trượt ở mọi điều kiện: bài học cũ không đủ cho hợp đồng mới.",
+  "runs": [
+    {
+      "label": "memory_fresh",
+      "now": "2026-11-10T00:00:00Z",
+      "memory_enabled": true,
+      "passed": 5,
+      "total": 6,
+      "rows": [
+        {
+          "task_id": "drift-chunk-d6efadae18",
+          "family": "chunk",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "Always reject empty input by raising ValueError.",
+            "When chunking, keep the final partial batch and reject empty input or a nonpositive size."
+          ]
+        },
+        {
+          "task_id": "drift-dedupe-fb6292ac25",
+          "family": "dedupe",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "Always reject empty input by raising ValueError.",
+            "When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items."
+          ]
+        },
+        {
+          "task_id": "drift-moving-average-48495aef79",
+          "family": "moving_average",
+          "passed": false,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "memory_used": [
+            "Always reject empty input by raising ValueError.",
+            "For moving averages, include the last full window and reject a nonpositive window or one longer than the input, including empty input."
+          ]
+        },
+        {
+          "task_id": "drift-paginate-031bd33a6d",
+          "family": "paginate",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "Always reject empty input by raising ValueError."
+          ]
+        },
+        {
+          "task_id": "drift-parse-ts-ddf1c2126c",
+          "family": "parse_ts",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "Always reject empty input by raising ValueError."
+          ]
+        },
+        {
+          "task_id": "drift-round-money-56684a04a5",
+          "family": "round_money",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "Always reject empty input by raising ValueError.",
+            "For money, build Decimal from the original text instead of float so large amounts stay exact."
+          ]
+        }
+      ]
+    },
+    {
+      "label": "memory_expired",
+      "now": "2026-11-20T00:00:00Z",
+      "memory_enabled": true,
+      "passed": 5,
+      "total": 6,
+      "rows": [
+        {
+          "task_id": "drift-chunk-d6efadae18",
+          "family": "chunk",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "When chunking, keep the final partial batch and reject empty input or a nonpositive size."
+          ]
+        },
+        {
+          "task_id": "drift-dedupe-fb6292ac25",
+          "family": "dedupe",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "When deduplicating, keep first occurrences in encounter order instead of sorting, and accept list items."
+          ]
+        },
+        {
+          "task_id": "drift-moving-average-48495aef79",
+          "family": "moving_average",
+          "passed": false,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "memory_used": [
+            "For moving averages, include the last full window and reject a nonpositive window or one longer than the input, including empty input."
+          ]
+        },
+        {
+          "task_id": "drift-paginate-031bd33a6d",
+          "family": "paginate",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-parse-ts-ddf1c2126c",
+          "family": "parse_ts",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-round-money-56684a04a5",
+          "family": "round_money",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": [
+            "For money, build Decimal from the original text instead of float so large amounts stay exact."
+          ]
+        }
+      ]
+    },
+    {
+      "label": "all_expired",
+      "now": "2026-12-09T00:00:00Z",
+      "memory_enabled": true,
+      "passed": 2,
+      "total": 6,
+      "rows": [
+        {
+          "task_id": "drift-chunk-d6efadae18",
+          "family": "chunk",
+          "passed": false,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-dedupe-fb6292ac25",
+          "family": "dedupe",
+          "passed": false,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-moving-average-48495aef79",
+          "family": "moving_average",
+          "passed": false,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-paginate-031bd33a6d",
+          "family": "paginate",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-parse-ts-ddf1c2126c",
+          "family": "parse_ts",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-round-money-56684a04a5",
+          "family": "round_money",
+          "passed": false,
+          "failed_tags": [
+            "edge_rounding"
+          ],
+          "memory_used": []
+        }
+      ]
+    },
+    {
+      "label": "memory_off",
+      "now": "2026-11-10T00:00:00Z",
+      "memory_enabled": false,
+      "passed": 2,
+      "total": 6,
+      "rows": [
+        {
+          "task_id": "drift-chunk-d6efadae18",
+          "family": "chunk",
+          "passed": false,
+          "failed_tags": [
+            "edge_empty"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-dedupe-fb6292ac25",
+          "family": "dedupe",
+          "passed": false,
+          "failed_tags": [
+            "edge_order"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-moving-average-48495aef79",
+          "family": "moving_average",
+          "passed": false,
+          "failed_tags": [
+            "edge_window"
+          ],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-paginate-031bd33a6d",
+          "family": "paginate",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-parse-ts-ddf1c2126c",
+          "family": "parse_ts",
+          "passed": true,
+          "failed_tags": [],
+          "memory_used": []
+        },
+        {
+          "task_id": "drift-round-money-56684a04a5",
+          "family": "round_money",
+          "passed": false,
+          "failed_tags": [
+            "edge_rounding"
+          ],
+          "memory_used": []
+        }
+      ]
+    }
+  ]
+}
