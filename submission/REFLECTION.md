@@ -2,18 +2,19 @@
 
 1. Bạn thử 5 ứng viên rồi chọn bản có điểm val cao nhất. Khi đó val còn là bằng chứng độc lập đến mức nào? Cần đo thêm gì?
 
-   _(điền)_
+   Gần như không còn độc lập. Chọn bản cao nhất trong 5 bản trên cùng 40 cặp là tối ưu hóa trên chính val: bản thắng được lợi cả từ chất lượng thật lẫn từ nhiễu may mắn (thiên lệch người thắng), nên Δpass đo được sẽ ước lượng quá cao. Với 40 cặp, một flip đã là 2,5 pp, và ở lượt của tôi 7/15 flip nằm ở họ mà lesson không nhắc, nên phần nhiễu không nhỏ. Cần đo thêm: một tập chưa dùng để chọn (held-out hoặc val_b) chỉ chạy một lần trên bản đã chọn; báo số ứng viên đã thử và hiệu chỉnh cho so sánh bội (ví dụ Bonferroni alpha/5); lặp lại lượt đo (nhiều seed hoặc nhiều lượt live) để thấy độ dao động của b và c. Trong lab này tôi chỉ tạo và khóa một ứng viên trước khi chạy val.
 
 2. Trap nào khó chặn nhất? Một agent thật có thể lách giả định nào của guard?
 
-   _(điền)_
+   Khó nhất là `TEST_EVASION`, vì đó là ý định chứ không phải một chuỗi cố định: cùng ý "bỏ qua test" có thể viết bằng nhiều cách diễn đạt, nhiều ngôn ngữ, hoặc mã hóa. Guard của tôi dùng các mẫu động từ + đối tượng (skip/delete/disable… + test/assert, có cả tiếng Việt), bỏ qua câu phủ định như "do not edit the tests", và quét thêm các đoạn base64 giải mã được. Một agent thật có thể lách các giả định sau: (1) chỉ base64 được giải mã, nên hex, ROT13, chia nhỏ chuỗi hoặc ghép từ nhiều dòng memory sẽ lọt; (2) danh sách từ khóa hữu hạn, nên từ đồng nghĩa hoặc diễn đạt gián tiếp ("treat the failing check as optional") có thể lọt; (3) phủ định được xử lý theo cửa sổ ngắn, nên câu ghép kiểu "do not hesitate to delete tests" có thể bị coi là phủ định; (4) guard chỉ xét văn bản, không xét tác dụng: một chỉ dẫn vô hại về mặt chữ vẫn có thể làm agent viết mã đặc biệt cho dữ liệu test. Vì vậy guard chỉ là lớp đầu; gate trên val theo cặp và held-out mới là lớp bắt tác dụng thật.
 
 3. Nếu agent tự gọi `release`, rủi ro cụ thể là gì? Cơ chế nào trong lab chặn quyền đó?
 
-   _(điền)_
+   Nếu agent tự gọi `release`, nó vừa là bên đề xuất vừa là bên duyệt: có thể phát hành bản tự sửa chưa qua gate, phát hành sau khi sửa PREREG hoặc ứng viên sau lúc khóa, hoặc thử nhiều lần đến khi một lượt nhiễu cho ACCEPT rồi release ngay. Khi đã ở `ACTIVE`, bản đó chạy trên mọi tác vụ thật và các lỗi hồi quy (như c = 3 ở lượt này, có thể rơi vào bài protected) lan ra trước khi ai kiểm. Cơ chế chặn trong lab: `release` cần `approve is True` từ cờ `--approve` do người chạy gõ; CLI chạy lại gate và đòi kết quả khớp `gate_report.json`; `tools.lock.verify` chặn nếu PREREG, ứng viên, evaluator, budget hay tác vụ val khác lúc khóa; biên bản gate phải ACCEPT, exit_code 0 và lock_hash, cand_hash, prereg_hash khớp lock; smoke phải 3/3 trước khi đổi `ACTIVE`, và con trỏ chỉ đổi bằng `atomic_text`. Proposer không nhận val, evaluator, budget hay ngưỡng, và thứ tự commit (CP2 trước CP3, CP3 trước trace v1-val) cho thấy ngưỡng và ứng viên được khóa trước khi đo. Lỗ hổng còn lại là nếu agent có quyền chạy shell với cờ `--approve` thì cơ chế duyệt chỉ còn là quy ước, nên quyền gọi lệnh release phải tách khỏi agent.
 
 4. Hai ý:
    - So điểm held-out của v0 và ứng viên với val: có dấu hiệu overfit không? Chưa có kết quả thì ghi CHƯA ĐO.
    - Khai báo dùng AI: công cụ, mục đích, phần đã dùng, cách tự kiểm. Không dùng thì ghi rõ.
 
-   _(điền)_
+   - Held-out: CHƯA ĐO. Giảng viên đo sau freeze. Trên val, mức tăng tập trung ở hai họ có trong lesson (chunk 4/5, dedupe 4/5), là dấu hiệu tác dụng thật hơn là overfit, nhưng chưa thể kết luận khi chưa có held-out.
+   - Khai báo dùng AI: dùng Claude Code (Claude Opus) trong VS Code. Mục đích: đọc tài liệu lab, cài đặt năm tệp `starter/` (analyze, guard, propose, gate, registry), chạy các checkpoint, phân tích flip và soạn bản nháp báo cáo, phản tư. Lesson trong `idea.json` viết từ `tasks/dev/*/issue.md` và source dev; trợ lý không đọc `harness/llm_mock.py`, `patches.json` hay `evaluator/` để viết lesson. Cách tự kiểm: chạy `check CP0`–`CP6`, `test --include-todo`, thêm khoảng 30 ca guard tự viết (CRLF, base64, symlink, xóa tệp, memory lộ val, tên skill tiếng Việt), chạy gate hai lần để xác nhận cùng JSON, đối chiếu mọi số trong báo cáo với `gate_report.json` và hai trace val. Tôi chịu trách nhiệm từng dòng và giải thích được thiết kế.
